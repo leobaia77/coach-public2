@@ -1,0 +1,94 @@
+# Structured athlete memory: goals, barriers, preferences, physician items.
+# Copy to state/athlete.toml during /coach-setup and replace every example value.
+#
+# Why this file exists: the Google PHA paper (Heydari et al., Nature 2026) found progress
+# measurement was the weakest part of its coach, and that memory works when it holds goals,
+# barriers and preferences as entities, not prose. This file is the structured index; the rule
+# nodes in state/rules/ stay canonical for the rule text.
+#
+# Rules for editing:
+# - Numbers and pointers only. Rule text lives in state/rules/<node>.md; link it via `node`.
+# - Never type a "current" value. A goal names `current_source` and coachcalc.goals resolves it
+#   from the metric stores, so it cannot go stale. Sources: "athlete.json:<key>",
+#   "daily.csv:<column>:mean7" (7-day mean, needs >=3 values in the last 10 days),
+#   "goal:<id>/<id>_kg" (ratio of two goals' currents, the second converted lb->kg).
+# - Status: active | parked | done | dropped. A parked goal records who decides and when.
+# - Read it with:  python3 -m coachcalc.goals          (progress table)
+#   It is rendered into state/current.md (GOALS block) by scripts/build_state.py.
+
+[athlete]
+name = "Athlete"
+units = "lb"                       # or "kg"; Hevy stores kg either way
+calendar = "Training"              # the PRIVATE training calendar's name; its ID goes in the wiki profile
+
+# ── Goals ────────────────────────────────────────────
+[[goals]]
+id = "a-race"
+title = "Target event — complete it well"
+kind = "event"
+class = "A"
+target_date = 2027-07-01
+status = "active"
+node = "a-race-anchor"             # the rule node that explains the goal and its limiter
+
+[[goals]]
+id = "ftp"
+title = "FTP"
+kind = "numeric"
+unit = "W"
+direction = "up"
+baseline = 250
+baseline_date = 2026-01-01
+target_low = 270
+target_high = 280
+target_date = 2027-07-01
+current_source = ["athlete.json:ftp_w"]
+status = "active"
+
+[[goals]]
+id = "weight"
+title = "Body weight (7-day mean)"
+kind = "numeric"
+unit = "lb"
+direction = "down"
+baseline = 200                     # fallback only, if the source has no history at baseline_date
+baseline_from_source = true        # baseline = the same 7-day mean, as of baseline_date
+baseline_date = 2026-01-01
+target_low = 185
+target_high = 190
+target_date = 2027-07-01
+current_source = ["daily.csv:weight_lb:mean7", "athlete.json:mass_lb"]
+status = "active"
+
+[[goals]]
+id = "wkg"
+title = "W/kg at FTP"
+kind = "numeric"
+unit = "W/kg"
+direction = "up"
+baseline = 2.76
+baseline_date = 2026-01-01
+target_low = 3.10
+target_high = 3.30
+target_date = 2027-07-01
+current_source = ["goal:ftp/weight_kg"]
+status = "active"
+
+# ── Barriers (what gets in the way; the node holds the detail) ─────────────────────────────
+[[barriers]]
+id = "example-barrier"
+note = "e.g. often short on time"
+nodes = ["example-barrier-node"]
+
+# ── Preferences (how they like to be coached) ──────────────────────────────────────────────
+[[preferences]]
+id = "example-preference"
+note = "e.g. prefers short answers, not open-ended advice"
+nodes = []
+
+# ── Physician items (open). The coach never diagnoses; these go to the athlete's doctor. ───
+# The domain-expert adds one here for every `physician` risk class result.
+# [[physician_items]]
+# id = "example-item"
+# summary = "what to ask the doctor, and how soon"
+# nodes = ["example-item-node"]
